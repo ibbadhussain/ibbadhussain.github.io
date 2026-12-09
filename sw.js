@@ -1,5 +1,5 @@
 // Keeps the app working without internet after the first visit.
-const CACHE = 'hazri-v4';
+const CACHE = 'hazri-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const READER = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 

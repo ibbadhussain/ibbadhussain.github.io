@@ -1922,6 +1922,13 @@ function waNumber(p) {
   else if (d.length === 10 && d.charAt(0) === '3') d = '92' + d;
   return d.length >= 11 ? d : '';
 }
+/* On a phone the link opens the WhatsApp app directly; the wa.me website is not needed
+   (some networks reset connections to it). Computers use the wa.me web link. */
+var PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function waHref(num, msg) {
+  var text = encodeURIComponent(msg);
+  return PHONE ? 'whatsapp://send?phone=' + num + '&text=' + text : 'https://wa.me/' + num + '?text=' + text;
+}
 function time12(t) {
   var h = +t.slice(0, 2);
   return (h % 12 || 12) + ':' + t.slice(3, 5) + ' ' + (h < 12 ? 'AM' : 'PM');
@@ -1946,8 +1953,9 @@ function renderReport() {
     li.appendChild(whoBlock(s, rec && rec.t ? rec.t : ''));
     var num = waNumber(s.phone);
     if (st !== 'V' && num) {
-      var msg = parentMessage(s, date, st, rec && rec.t);
-      li.appendChild(el('a', { class: 'btn', href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp message to the parent of ' + s.name }, 'WhatsApp'));
+      var attrs = { class: 'btn', href: waHref(num, parentMessage(s, date, st, rec && rec.t)), 'aria-label': 'WhatsApp message to the parent of ' + s.name };
+      if (!PHONE) { attrs.target = '_blank'; attrs.rel = 'noopener'; }
+      li.appendChild(el('a', attrs, 'WhatsApp'));
     }
     var sel = el('select', { 'aria-label': 'Status: ' + s.name, class: 's' + st });
     ['P', 'L', 'V', 'A'].forEach(function (k) { sel.appendChild(el('option', { value: k }, STATUS[k])); });
