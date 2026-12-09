@@ -1,0 +1,2326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5c4a">
+<title>School Attendance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#15231f;--mute:#5d6f69;--bg:#f2f5f3;--card:#fff;--line:#d9e2de;--brand:#0f5c4a;--brand-soft:#e1efea;--ok:#157347;--late:#9a5b00;--leave:#2457a6;--bad:#b3261e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+header{background:var(--brand);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px;overflow-wrap:anywhere}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(92px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;min-width:0;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;padding:8px 2px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:0}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current="page"]{color:var(--brand);font-weight:700;box-shadow:inset 0 3px 0 var(--brand)}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid #e2a100;outline-offset:1px}
+input,select,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1 1 140px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.box h2{margin:0 0 8px;font-size:16px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.warnbar{background:#fff4d6;border:1px solid #ecd58f;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.empty{text-align:center;color:var(--mute);padding:24px 12px}
+/* scan */
+.viewfinder{position:relative;background:#0b1512;border-radius:16px;overflow:hidden;aspect-ratio:1/1;max-height:56vh;width:100%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center}
+.viewfinder video{width:100%;height:100%;object-fit:cover}
+.viewfinder video.mirror{transform:scaleX(-1)}
+.viewfinder .idle{position:absolute;color:#cfe3dc;text-align:center;padding:20px}
+.frame{position:absolute;width:62%;aspect-ratio:1/1;max-height:80%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
+#result{position:absolute;left:10px;right:10px;bottom:10px;border-radius:14px;padding:14px 16px;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#result strong{display:block;font-size:22px;overflow-wrap:anywhere}
+#result span{display:block;font-size:14px}
+#result.ok{background:var(--ok)}#result.late{background:var(--late)}#result.dup{background:#3d4f49}#result.bad{background:var(--bad)}
+.counter{font-size:15px;margin:0 0 12px;text-align:center}
+/* lists */
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.who{flex:1;min-width:0}
+.who b{display:block;overflow-wrap:anywhere}
+.who small{color:var(--mute)}
+li select{width:auto;flex:0 0 auto;padding:8px}
+li button,li .btn{padding:8px 10px;font-size:14px;flex:0 0 auto}
+select.sP{color:var(--ok);font-weight:700}select.sL{color:var(--late);font-weight:700}select.sV{color:var(--leave);font-weight:700}select.sA{color:var(--bad);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 2px;text-align:center}
+.tile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.tile small{font-size:11px;color:var(--mute)}
+#formError{margin:12px 0 0}
+.qrbox{text-align:center}
+.qrbox img{width:min(260px,100%);height:auto;display:block;margin:8px auto;border:1px solid var(--line);border-radius:10px;image-rendering:pixelated}
+.qrbox b{display:block;font-size:18px;overflow-wrap:anywhere}
+dialog{border:0;border-radius:16px;padding:18px;width:min(480px,calc(100vw - 24px));max-height:90vh;color:var(--ink)}
+dialog::backdrop{background:rgba(10,25,20,.55)}
+dialog h2{margin:0;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+textarea{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:var(--ink);color:#fff;padding:12px 14px;border-radius:12px;z-index:9;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="schoolTitle">School Attendance</h1>
+  <p id="todayLine"></p>
+</header>
+
+<main>
+  <div id="storageWarn" class="warnbar" hidden>Data cannot be saved in this browser (private or incognito mode?). It will be lost when the app is closed. Open the app in a normal browser window.</div>
+
+  <section id="v-scan">
+    <div id="noStudents" class="box" hidden>
+      <h2>Getting started</h2>
+      <p class="note">1. Add your students in <b>Students</b>.<br>2. Download each student's <b>QR code</b> and put it on their card.<br>3. Start the camera here and show the QR code.</p>
+      <p><button class="primary" data-go="students">Add students</button></p>
+    </div>
+    <div class="viewfinder">
+      <video id="video" playsinline muted hidden></video>
+      <div class="idle" id="idle">Camera is off.<br>Press <b>Start scanning</b> below.</div>
+      <div class="frame" id="frame" hidden></div>
+      <div id="result" role="status" aria-live="assertive" hidden><strong></strong><span></span></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary grow" id="startBtn">Start scanning</button>
+      <button class="grow" id="flipBtn">Switch camera</button>
+      <label class="btn grow" style="margin:0;font-size:16px;color:var(--ink)">Scan from photo<input id="photoInput" type="file" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    </div>
+    <div id="camMsg" class="warnbar" role="alert" hidden></div>
+    <p class="counter" id="counter"></p>
+    <div class="box">
+      <h2>Forgot the card?</h2>
+      <input id="manualSearch" type="search" placeholder="Type name or Student ID" autocomplete="off" aria-label="Find a student">
+      <ul class="list" id="manualList" style="margin-top:8px"></ul>
+    </div>
+  </section>
+
+  <section id="v-report" hidden>
+    <div id="backupWarn" class="warnbar" hidden></div>
+    <div class="row" style="margin-bottom:10px">
+      <input id="dateInput" type="date" class="grow" aria-label="Date">
+      <select id="reportClass" class="grow" aria-label="Class"></select>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="primary" id="xlsAll" style="flex:1 1 100%">Complete record download (Excel)</button>
+      <button class="grow" id="xlsDay">This day (Excel)</button>
+      <button class="grow" id="xlsMonth">This month (Excel)</button>
+      <button class="grow" id="shareAbsent">Share absent list</button>
+    </div>
+    <ul class="list" id="reportList"></ul>
+  </section>
+
+  <section id="v-students" hidden>
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary grow" id="addBtn">+ Add student</button>
+      <button class="grow" id="importBtn">Import from Excel / CSV</button>
+      <button class="grow" id="zipBtn">Download all QR codes (ZIP)</button>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <input id="studentSearch" type="search" class="grow" placeholder="Search" aria-label="Find a student">
+      <select id="studentClass" class="grow" aria-label="Class"></select>
+    </div>
+    <p class="note" id="studentCount" style="margin-bottom:8px"></p>
+    <ul class="list" id="studentList"></ul>
+  </section>
+
+  <section id="v-settings" hidden>
+    <div class="box">
+      <h2>School</h2>
+      <label for="setName">School name</label>
+      <input id="setName" maxlength="60">
+      <label for="setLate">Mark as "Late" after this time (leave empty to turn off)</label>
+      <input id="setLate" type="time">
+      <label for="setSound">Scan sound</label>
+      <select id="setSound"><option value="1">On</option><option value="0">Off</option></select>
+    </div>
+    <div class="box">
+      <h2>Backup</h2>
+      <p class="note" style="margin-top:0">All data is stored only in <b>this browser on this phone</b>. Download a backup every week and keep it in Google Drive or WhatsApp. Clearing browser data will erase the attendance.</p>
+      <p class="note" id="lastBackup"></p>
+      <div class="row" style="margin-top:10px">
+        <button class="primary grow" id="backupBtn">Download backup</button>
+        <label class="btn grow" style="margin:0;font-size:16px;color:var(--ink)">Restore backup<input id="restoreInput" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav aria-label="Main">
+  <button data-tab="scan"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan</button>
+  <button data-tab="report"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3.500 6l1 1 2-2M3.500 12l1 1 2-2M3.500 18l1 1 2-2"/></svg>Attendance</button>
+  <button data-tab="students"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.500 2.700-6 6-6s6 2.500 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .8 3 3 3 6"/></svg>Students</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</nav>
+
+<dialog id="studentDlg">
+  <form method="dialog" id="studentForm">
+    <h2 id="dlgTitle">New student</h2>
+    <label for="fSid">Student ID *</label><input id="fSid" required maxlength="30" autocapitalize="characters" autocomplete="off">
+    <label for="fName">Name *</label><input id="fName" required maxlength="60">
+    <label for="fFather">Father Name</label><input id="fFather" maxlength="60">
+    <div class="two">
+      <div><label for="fGender">Gender</label><select id="fGender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
+      <div><label for="fClass">Class *</label><input id="fClass" required maxlength="20" placeholder="e.g. 5-A"></div>
+    </div>
+    <label for="fPhone">Parent WhatsApp (optional)</label><input id="fPhone" type="tel" maxlength="20" placeholder="03xxxxxxxxx">
+    <div id="formError" class="warnbar" role="alert" hidden></div>
+    <div class="row" style="margin-top:16px">
+      <button type="submit" class="primary grow">Save</button>
+      <button type="button" data-close>Cancel</button>
+      <button type="button" class="danger" id="deleteBtn">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="importDlg">
+  <h2>Import from Excel / CSV</h2>
+  <p class="note">Keep the Excel columns in this order, then copy and paste them below:<br><b>Student ID, Name, Father Name, Gender, Class, WhatsApp (optional)</b></p>
+  <textarea id="importText" placeholder="S001, Ali Raza, Raza Ahmed, Male, 5-A" aria-label="Student data"></textarea>
+  <label for="importFile">Or choose a CSV file</label>
+  <input id="importFile" type="file" accept=".csv,.txt,text/csv">
+  <div class="row" style="margin-top:14px">
+    <button class="primary grow" id="doImport">Import</button>
+    <button data-close>Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="qrDlg">
+  <div class="qrbox">
+    <h2 id="qrTitle">QR code</h2>
+    <img id="qrImage" alt="">
+    <b id="qrName"></b><small id="qrInfo"></small>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="primary" id="qrDownload" style="flex:1 1 100%">Download QR (PNG)</button>
+    <button class="grow" id="qrNext">+ Next student</button>
+    <button class="grow" data-close>Close</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* QRCode for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT licence.
+   http://www.opensource.org/licenses/mit-license.php
+   The word 'QR Code' is a registered trademark of DENSO WAVE INCORPORATED. */
+var QRLib = (function () {
+var mods = {}, cache = {};
+function req(n) { n = n.replace('./', ''); if (!cache[n]) { var m = cache[n] = { exports: {} }; mods[n](m, req); } return cache[n].exports; }
+mods['QR8bitByte'] = function (module, require) {
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+mods['QRBitBuffer'] = function (module, require) {
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+mods['QRErrorCorrectLevel'] = function (module, require) {
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+mods['QRMaskPattern'] = function (module, require) {
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+mods['QRMath'] = function (module, require) {
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+mods['QRMode'] = function (module, require) {
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+mods['QRPolynomial'] = function (module, require) {
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+mods['QRRSBlock'] = function (module, require) {
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+mods['QRUtil'] = function (module, require) {
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+mods['index'] = function (module, require) {
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+return { QRCode: req('index'), level: req('QRErrorCorrectLevel') };
+})();
+</script>
+<script>
+/* Small ZIP and Excel (.xlsx) writers, so the app needs no outside library. */
+var Office = (function () {
+'use strict';
+var table = [];
+for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; table[n] = c >>> 0; }
+function crc32(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = table[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+var enc = new TextEncoder();
+
+function deflate(bytes) {
+  try {
+    var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Response(stream).arrayBuffer().then(function (a) { return new Uint8Array(a); });
+  } catch (e) { return Promise.resolve(null); } /* older browser: store without compression */
+}
+function header(fields) {
+  var size = fields.reduce(function (t, f) { return t + f[0]; }, 0), view = new DataView(new ArrayBuffer(size)), at = 0;
+  fields.forEach(function (f) { if (f[0] === 2) view.setUint16(at, f[1], true); else view.setUint32(at, f[1], true); at += f[0]; });
+  return new Uint8Array(view.buffer);
+}
+/* files: [{name, data: Uint8Array or string, compress: boolean}] */
+function zip(files, type) {
+  var d = new Date();
+  var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  var date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  var parts = [], central = [], offset = 0;
+  return files.reduce(function (chain, f) {
+    return chain.then(function () {
+      var raw = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+      return (f.compress ? deflate(raw) : Promise.resolve(null)).then(function (packed) {
+        var body = packed || raw, name = enc.encode(f.name), crc = crc32(raw);
+        var common = [[2, 20], [2, 0x0800], [2, packed ? 8 : 0], [2, time], [2, date], [4, crc], [4, body.length], [4, raw.length], [2, name.length], [2, 0]];
+        var local = header([[4, 0x04034b50]].concat(common));
+        parts.push(local, name, body);
+        central.push(header([[4, 0x02014b50], [2, 20]].concat(common, [[2, 0], [2, 0], [2, 0], [4, 0], [4, offset]])), name);
+        offset += local.length + name.length + body.length;
+      });
+    });
+  }, Promise.resolve()).then(function () {
+    var size = central.reduce(function (t, p) { return t + p.length; }, 0);
+    var end = header([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]]);
+    return new Blob(parts.concat(central, [end]), { type: type || 'application/zip' });
+  });
+}
+
+function xml(s) {
+  return String(s).replace(/[^\t\n\r -퟿-�\ud800-\udfff]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function col(i) { var s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; }
+var STYLE = { head: 1, date: 2, time: 3, pct: 4, P: 5, A: 6, L: 7, V: 8 };
+/* a cell is a string, a number, or {v: value, s: style name} */
+function cell(value, ref) {
+  var style = 0;
+  if (value && typeof value === 'object') { style = STYLE[value.s] || 0; value = value.v; }
+  var a = ' r="' + ref + '"' + (style ? ' s="' + style + '"' : '');
+  if (value === null || value === undefined || value === '') return style ? '<c' + a + '/>' : '';
+  if (typeof value === 'number') return '<c' + a + '><v>' + value + '</v></c>';
+  /* inline text is never run as a formula */
+  return '<c' + a + ' t="inlineStr"><is><t xml:space="preserve">' + xml(value) + '</t></is></c>';
+}
+var NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+var REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+var TOP = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function sheetXML(s) {
+  var x = s.freezeCols || 0;
+  var rows = s.rows.map(function (r, i) {
+    return '<row r="' + (i + 1) + '">' + r.map(function (v, j) { return cell(v, col(j) + (i + 1)); }).join('') + '</row>';
+  }).join('');
+  return TOP + '<worksheet xmlns="' + NS + '"><sheetViews><sheetView workbookViewId="0"><pane ' + (x ? 'xSplit="' + x + '" ' : '') +
+    'ySplit="1" topLeftCell="' + col(x) + '2" activePane="' + (x ? 'bottomRight' : 'bottomLeft') + '" state="frozen"/></sheetView></sheetViews>' +
+    '<sheetFormatPr defaultRowHeight="15"/><cols>' + s.widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') +
+    '</cols><sheetData>' + rows + '</sheetData><autoFilter ref="A1:' + col(s.rows[0].length - 1) + s.rows.length + '"/></worksheet>';
+}
+function styles() {
+  var fill = function (rgb) { return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + rgb + '"/><bgColor indexed="64"/></patternFill></fill>'; };
+  var xf = function (num, font, fl) { return '<xf numFmtId="' + num + '" fontId="' + font + '" fillId="' + fl + '" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>'; };
+  return TOP + '<styleSheet xmlns="' + NS + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/></numFmts>' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+    ['0F5C4A', 'C6EFCE', 'FFC7CE', 'FFEB9C', 'DDEBF7'].map(fill).join('') + '</fills>' +
+    '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="9">' +
+    xf(0, 0, 0) + xf(0, 1, 2) + xf(164, 0, 0) + xf(20, 0, 0) + xf(9, 0, 0) + xf(0, 0, 3) + xf(0, 0, 4) + xf(0, 0, 5) + xf(0, 0, 6) +
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+}
+/* sheets: [{name, widths, rows, freezeCols}]; the first row of each is the header */
+function xlsx(sheets) {
+  var type = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  var files = [
+    { name: '[Content_Types].xml', data: TOP + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + type + '.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + type + '.styles+xml"/>' +
+      sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + type + '.worksheet+xml"/>'; }).join('') + '</Types>' },
+    { name: '_rels/.rels', data: TOP + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: 'xl/workbook.xml', data: TOP + '<workbook xmlns="' + NS + '" xmlns:r="' + REL + '"><sheets>' +
+      sheets.map(function (s, i) { return '<sheet name="' + xml(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', data: TOP + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + REL + '/styles" Target="styles.xml"/></Relationships>' },
+    { name: 'xl/styles.xml', data: styles() }
+  ].concat(sheets.map(function (s, i) { return { name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXML(s) }; }));
+  files.forEach(function (f) { f.compress = true; });
+  return zip(files, type + '.sheet');
+}
+return { zip: zip, xlsx: xlsx };
+})();
+
+</script>
+<script>
+(function () {
+'use strict';
+
+var PREFIX = 'HZR1:'; /* codes printed by earlier versions */
+var QR_TITLE = 'STUDENT DETAILS';
+var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+var STATUS = { P: 'Present', L: 'Late', V: 'Leave', A: 'Absent' };
+
+var $ = function (id) { return document.getElementById(id); };
+var state = { settings: { schoolName: '', lateAfter: '', sound: true, lastBackup: '' }, students: [], att: {} };
+var currentTab = 'scan';
+
+/* ---------- storage (IndexedDB) ---------- */
+var db = null, writes = 0;
+function openDB() {
+  return new Promise(function (resolve) {
+    try {
+      var req = indexedDB.open('school-hazri', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+}
+function tx(mode, work) {
+  return new Promise(function (resolve, reject) {
+    var t = db.transaction('kv', mode);
+    work(t.objectStore('kv'));
+    t.oncomplete = function () { resolve(); };
+    t.onerror = t.onabort = function () { reject(t.error); };
+  });
+}
+function save(key, value) {
+  writes++;
+  if (!db) return Promise.resolve();
+  return tx('readwrite', function (s) {
+    if (value === undefined) s.delete(key); else s.put(value, key);
+  }).catch(function () { toast('Could not save. Please check your phone storage.'); });
+}
+function loadAll() {
+  if (!db) return Promise.resolve();
+  var keys, vals, before = writes;
+  return tx('readonly', function (s) { keys = s.getAllKeys(); vals = s.getAll(); }).then(function () {
+    if (writes !== before) return; /* something was saved while reading: memory is newer */
+    state.att = {};
+    keys.result.forEach(function (k, i) {
+      var v = vals.result[i];
+      if (k === 'settings') Object.assign(state.settings, v);
+      else if (k === 'students') state.students = v.map(upgrade);
+      else if (String(k).indexOf('att:') === 0) state.att[k.slice(4)] = v;
+    });
+  });
+}
+/* students saved by the first version: the old code becomes the Student ID, so printed QR codes keep working */
+function upgrade(s) {
+  if (s.sid) return s;
+  return { id: s.id, sid: s.id, name: s.name, father: s.father || '', gender: '', cls: s.cls + (s.section ? '-' + s.section : ''), phone: s.phone || '', added: s.added };
+}
+function saveDay(date) {
+  var day = state.att[date];
+  if (day && !Object.keys(day).length) { delete state.att[date]; day = undefined; }
+  return save('att:' + date, day);
+}
+
+/* ---------- helpers ---------- */
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function nowTime() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function niceDate(s) {
+  var p = s.split('-');
+  return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function classKey(s) { return s.cls; }
+function classLabel(s) { return 'Class ' + s.cls; }
+function describe(s) { return 'ID ' + s.sid + ' · ' + classLabel(s); }
+function sortStudents(a, b) {
+  var o = { numeric: true, sensitivity: 'base' };
+  return a.cls.localeCompare(b.cls, undefined, o) || a.sid.localeCompare(b.sid, undefined, o) || a.name.localeCompare(b.name, undefined, o);
+}
+function sameText(a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+function bySid(sid, skip) { return state.students.find(function (s) { return s !== skip && sameText(s.sid, sid); }); }
+function byId(id) { return state.students.find(function (s) { return s.id === id; }); }
+function newId() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '', bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  for (var i = 0; i < 10; i++) out += chars[bytes[i] % chars.length];
+  return byId(out) ? newId() : out;
+}
+function matches(s, q) { return (s.name + ' ' + s.father + ' ' + s.sid + ' ' + s.cls).toLowerCase().indexOf(q) !== -1; }
+var toastTimer;
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').hidden = true; }, 4000);
+}
+function el(tag, attrs, text) {
+  var n = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+  if (text != null) n.textContent = text;
+  return n;
+}
+function whoBlock(s, extra) {
+  var d = el('div', { class: 'who' });
+  d.appendChild(el('b', null, s.name));
+  d.appendChild(el('small', null, describe(s) + (extra ? ' · ' + extra : '')));
+  return d;
+}
+function download(name, blob) {
+  var a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+}
+function fillClassSelect(sel) {
+  var keep = sel.value;
+  var keys = Array.from(new Set(state.students.slice().sort(sortStudents).map(classKey)));
+  sel.textContent = '';
+  sel.appendChild(el('option', { value: '' }, 'All classes'));
+  keys.forEach(function (k) { sel.appendChild(el('option', { value: k }, 'Class ' + k)); });
+  sel.value = keys.indexOf(keep) !== -1 ? keep : '';
+}
+function inClass(cls) { return state.students.filter(function (s) { return !cls || classKey(s) === cls; }).sort(sortStudents); }
+
+/* ---------- attendance ---------- */
+function mark(student, method) {
+  var date = today(), time = nowTime();
+  var day = state.att[date] || (state.att[date] = {});
+  var old = day[student.id];
+  if (old && (old.s === 'P' || old.s === 'L')) return { dup: true, rec: old };
+  var late = state.settings.lateAfter && time > state.settings.lateAfter;
+  day[student.id] = { s: late ? 'L' : 'P', t: time, m: method };
+  saveDay(date);
+  return { dup: false, rec: day[student.id] };
+}
+function setStatus(date, id, status) {
+  var day = state.att[date] || (state.att[date] = {});
+  if (status === 'A') delete day[id];
+  else {
+    var old = day[id];
+    day[id] = { s: status, t: old ? old.t : (date === today() && status !== 'V' ? nowTime() : ''), m: 'manual' };
+  }
+  return saveDay(date);
+}
+
+/* ---------- sound ---------- */
+var audio = null;
+function unlockAudio() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) { audio = null; }
+}
+function beep(kind) {
+  if (navigator.vibrate) { try { navigator.vibrate(kind === 'ok' || kind === 'late' ? 90 : [60, 60, 60]); } catch (e) {} }
+  if (!state.settings.sound || !audio) return;
+  var notes = { ok: [880, 1320], late: [880, 660], dup: [520, 520], bad: [220, 180] }[kind];
+  notes.forEach(function (f, i) {
+    var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.13;
+    o.frequency.value = f; o.type = kind === 'bad' ? 'square' : 'sine';
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.13);
+  });
+}
+
+/* ---------- scanning ---------- */
+var stream = null, session = 0, facing = 'environment', seen = {}, resultTimer, wakeLock = null;
+var nativeDetector = null, jsqrPromise = null, nativeChecked = false;
+var canvas = document.createElement('canvas');
+
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  if (!jsqrPromise) jsqrPromise = new Promise(function (resolve, reject) {
+    var s = el('script', { src: JSQR_URL });
+    s.onload = function () { window.jsQR ? resolve() : reject(new Error('reader')); };
+    s.onerror = function () { jsqrPromise = null; s.remove(); reject(new Error('reader')); };
+    document.head.appendChild(s);
+  });
+  return jsqrPromise;
+}
+function prepareReader() {
+  if (nativeChecked) return nativeDetector ? Promise.resolve() : loadJsQR();
+  var check = Promise.resolve([]);
+  if ('BarcodeDetector' in window) check = window.BarcodeDetector.getSupportedFormats().catch(function () { return []; });
+  return check.then(function (formats) {
+    nativeChecked = true;
+    if (formats.indexOf('qr_code') !== -1) { nativeDetector = new window.BarcodeDetector({ formats: ['qr_code'] }); return; }
+    return loadJsQR();
+  });
+}
+function decode(source, w, h, maxSide) {
+  var scale = Math.min(1, maxSide / Math.max(w, h));
+  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  if (nativeDetector) {
+    return nativeDetector.detect(canvas).then(function (r) { return r.length ? r[0].rawValue : null; }, function () {
+      /* some phones expose the API but it fails: switch to the library */
+      nativeDetector = null;
+      return loadJsQR().then(function () { return null; });
+    });
+  }
+  if (!window.jsQR) return loadJsQR().then(function () { return null; });
+  var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  var r = window.jsQR(img.data, img.width, img.height);
+  return Promise.resolve(r ? r.data : null);
+}
+
+function showResult(kind, title, detail) {
+  var box = $('result');
+  box.className = kind; box.querySelector('strong').textContent = title; box.querySelector('span').textContent = detail;
+  box.hidden = false; beep(kind);
+  clearTimeout(resultTimer); resultTimer = setTimeout(function () { box.hidden = true; }, 3500);
+}
+function announce(student, method) {
+  var r = mark(student, method);
+  if (r.dup) showResult('dup', student.name, 'Attendance already marked (' + (r.rec.t || '--') + ') · ' + describe(student));
+  else if (r.rec.s === 'L') showResult('late', student.name, 'Late · ' + r.rec.t + ' · ' + describe(student));
+  else showResult('ok', student.name, 'Present ✓ ' + r.rec.t + ' · ' + describe(student));
+  renderCounter();
+}
+/* the app only needs the Student ID out of a scanned code */
+function sidFromCode(code) {
+  var t = String(code).trim();
+  if (t.slice(0, PREFIX.length).toUpperCase() === PREFIX) return t.slice(PREFIX.length);
+  if (t.indexOf(QR_TITLE) !== 0) return '';
+  var m = t.match(/^Student ID: (.+)$/m);
+  return m ? m[1].trim() : '';
+}
+function handleCode(code) {
+  var now = Date.now();
+  /* the same card held in front of the camera counts once */
+  var last = seen[code]; seen[code] = now;
+  if (last && now - last < 4000) return;
+  var sid = sidFromCode(code), s = sid ? bySid(sid) : null;
+  if (!s) { showResult('bad', 'QR code not recognised', 'It does not match any student in this app.'); return; }
+  announce(s, 'qr');
+}
+
+function camMessage(text) { $('camMsg').textContent = text || ''; $('camMsg').hidden = !text; }
+function cameraError(e) {
+  var n = e && e.name;
+  if (e && e.message === 'reader') return 'The QR reader could not be downloaded. Connect to the internet the first time and try again.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera permission was not given. Allow Camera in the site settings next to the address bar, then try again.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera was found on this device.';
+  if (n === 'NotReadableError') return 'Another app is using the camera. Close it and try again.';
+  return 'The camera did not start. Open the app from its online (https) link, or use "Scan from photo".';
+}
+function startCamera() {
+  stopCamera();
+  var mine = ++session;
+  unlockAudio(); camMessage('');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camMessage(cameraError()); return; }
+  $('startBtn').disabled = true; $('idle').textContent = 'Opening camera…';
+  var video = $('video');
+  navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+    .then(function (s) {
+      if (mine !== session) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = s; video.srcObject = s; video.classList.toggle('mirror', facing === 'user');
+      return video.play().then(prepareReader).then(function () {
+        if (mine !== session) return;
+        video.hidden = false; $('frame').hidden = false; $('idle').hidden = true;
+        $('startBtn').disabled = false; $('startBtn').textContent = 'Stop scanning';
+        keepAwake(); loop(mine);
+      });
+    })
+    .catch(function (e) { if (mine !== session) return; stopCamera(); camMessage(cameraError(e)); });
+}
+function loop(mine) {
+  if (mine !== session) return;
+  var video = $('video');
+  var work = video.readyState >= 2 && video.videoWidth ? decode(video, video.videoWidth, video.videoHeight, 800) : Promise.resolve(null);
+  work.then(function (code) { if (code && mine === session) handleCode(code); })
+    .catch(function (e) { if (mine === session) { stopCamera(); camMessage(cameraError(e)); } })
+    .then(function () { if (mine === session) setTimeout(function () { loop(mine); }, 150); });
+}
+function stopCamera() {
+  session++;
+  if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+  stream = null;
+  $('video').srcObject = null; $('video').hidden = true; $('frame').hidden = true;
+  $('idle').hidden = false; $('idle').innerHTML = 'Camera is off.<br>Press <b>Start scanning</b> below.';
+  $('startBtn').disabled = false; $('startBtn').textContent = 'Start scanning';
+  if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+}
+function keepAwake() {
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (stream) wakeLock = l; else l.release(); }).catch(function () {});
+}
+function scanPhoto(file) {
+  unlockAudio(); camMessage('');
+  var url = URL.createObjectURL(file), img = new Image();
+  img.onload = function () {
+    prepareReader().then(function () {
+      var sizes = [1600, 1000, 600];
+      return sizes.reduce(function (p, size) {
+        return p.then(function (found) { return found || decode(img, img.naturalWidth, img.naturalHeight, size); });
+      }, Promise.resolve(null));
+    }).then(function (code) {
+      if (code) { delete seen[code]; handleCode(code); }
+      else showResult('bad', 'No QR code found', 'Hold the card closer and take a clear photo.');
+    }).catch(function (e) { camMessage(cameraError(e)); }).then(function () { URL.revokeObjectURL(url); });
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); camMessage('This photo could not be opened.'); };
+  img.src = url;
+}
+
+function renderCounter() {
+  var day = state.att[today()] || {};
+  var n = state.students.filter(function (s) { var r = day[s.id]; return r && (r.s === 'P' || r.s === 'L'); }).length;
+  $('counter').textContent = state.students.length ? 'Present today: ' + n + ' / ' + state.students.length : '';
+}
+function renderManual() {
+  var q = $('manualSearch').value.trim().toLowerCase(), list = $('manualList');
+  list.textContent = '';
+  if (!q) return;
+  var found = state.students.filter(function (s) { return matches(s, q); }).sort(sortStudents);
+  if (!found.length) { list.appendChild(el('li', null, 'No student found.')); return; }
+  found.slice(0, 8).forEach(function (s) {
+    var li = el('li'), rec = (state.att[today()] || {})[s.id];
+    var done = rec && (rec.s === 'P' || rec.s === 'L');
+    li.appendChild(whoBlock(s, rec ? STATUS[rec.s] : ''));
+    var b = el('button', { type: 'button' }, done ? 'Marked' : 'Present');
+    b.disabled = !!done;
+    b.onclick = function () { unlockAudio(); announce(s, 'manual'); $('manualSearch').value = ''; renderManual(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    li.appendChild(b); list.appendChild(li);
+  });
+}
+function renderScan() {
+  $('noStudents').hidden = state.students.length > 0;
+  renderCounter(); renderManual();
+}
+
+/* ---------- reports ---------- */
+function waNumber(p) {
+  var d = String(p || '').replace(/\D/g, '');
+  if (d.indexOf('00') === 0) d = d.slice(2);
+  if (d.charAt(0) === '0') d = '92' + d.slice(1);
+  else if (d.length === 10 && d.charAt(0) === '3') d = '92' + d;
+  return d.length >= 11 ? d : '';
+}
+function reportDate() { return $('dateInput').value || today(); }
+function renderReport() {
+  fillClassSelect($('reportClass'));
+  var date = reportDate(), day = state.att[date] || {}, students = inClass($('reportClass').value);
+  var count = { P: 0, L: 0, V: 0, A: 0 };
+  var list = $('reportList'); list.textContent = '';
+  students.forEach(function (s) {
+    var rec = day[s.id], st = rec ? rec.s : 'A'; count[st]++;
+    var li = el('li');
+    li.appendChild(whoBlock(s, rec && rec.t ? rec.t : ''));
+    var num = waNumber(s.phone);
+    if (st === 'A' && num) {
+      var msg = 'Dear Parent, attendance for your child ' + s.name + ' (' + classLabel(s) + ') was not recorded on ' + niceDate(date) + '. Please let us know the reason. Regards, ' + (state.settings.schoolName || 'School');
+      li.appendChild(el('a', { class: 'btn', href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'WhatsApp'));
+    }
+    var sel = el('select', { 'aria-label': 'Status: ' + s.name, class: 's' + st });
+    ['P', 'L', 'V', 'A'].forEach(function (k) { sel.appendChild(el('option', { value: k }, STATUS[k])); });
+    sel.value = st;
+    sel.onchange = function () { setStatus(date, s.id, sel.value); renderReport(); };
+    li.appendChild(sel); list.appendChild(li);
+  });
+  if (!students.length) list.appendChild(el('li', null, 'No students yet.'));
+  var tiles = $('tiles'); tiles.textContent = '';
+  [['Total', students.length], ['Present', count.P], ['Late', count.L], ['Leave', count.V], ['Absent', count.A]].forEach(function (t) {
+    var d = el('div', { class: 'tile' }); d.appendChild(el('b', null, t[1])); d.appendChild(el('small', null, t[0])); tiles.appendChild(d);
+  });
+  var last = state.settings.lastBackup;
+  var old = Object.keys(state.att).length && (!last || (Date.now() - new Date(last + 'T00:00:00').getTime()) > 7 * 864e5);
+  $('backupWarn').hidden = !old;
+  $('backupWarn').textContent = old ? 'Remember to take a backup: Settings → Download backup.' : '';
+}
+function excelDate(d) { var p = d.split('-'); return { v: Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5 + 25569, s: 'date' }; }
+function excelTime(t) { return t ? { v: (+t.slice(0, 2) * 60 + +t.slice(3)) / 1440, s: 'time' } : ''; }
+function weekday(d) { return niceDate(d).split(/[ ,]/)[0]; }
+function monthName(m) { return new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); }
+/* a class has a school day when at least one of its students has a record */
+function heldDays() {
+  var held = {};
+  Object.keys(state.att).forEach(function (d) {
+    Object.keys(state.att[d]).forEach(function (id) { var s = byId(id); if (s) held[d + '|' + classKey(s)] = true; });
+  });
+  return held;
+}
+/* P, L, V, A, or '-' when there was nothing to record */
+function statusOn(s, d, held) {
+  var r = state.att[d] && state.att[d][s.id];
+  return r ? r.s : (held[d + '|' + classKey(s)] && d >= s.added ? 'A' : '-');
+}
+function head(names) { return names.map(function (n) { return { v: n, s: 'head' }; }); }
+var PERSON = ['Student ID', 'Name', 'Father Name', 'Gender', 'Class'];
+function person(s) { return [s.sid, s.name, s.father, s.gender, s.cls]; }
+function recordSheet(students, dates, held) {
+  var rows = [head(['Date', 'Day'].concat(PERSON, ['Status', 'Time']))];
+  dates.forEach(function (d) {
+    students.forEach(function (s) {
+      var st = statusOn(s, d, held);
+      if (st === '-') return;
+      var r = state.att[d][s.id];
+      rows.push([excelDate(d), weekday(d)].concat(person(s), [{ v: STATUS[st], s: st }, excelTime(r && r.t)]));
+    });
+  });
+  return { name: 'Attendance Record', widths: [14, 7, 14, 24, 24, 9, 10, 10, 8], rows: rows };
+}
+function monthSheet(month, students, held) {
+  var dates = Object.keys(state.att).filter(function (d) { return d.indexOf(month) === 0; }).sort();
+  dates = dates.filter(function (d) { return students.some(function (s) { return held[d + '|' + classKey(s)]; }); });
+  var rows = [head(PERSON.concat(dates.map(function (d) { return d.slice(8); }), ['Present', 'Late', 'Leave', 'Absent', 'Attendance %']))];
+  students.forEach(function (s) {
+    var c = { P: 0, L: 0, V: 0, A: 0 };
+    var cells = dates.map(function (d) {
+      var st = statusOn(s, d, held);
+      if (st === '-') return '-';
+      c[st]++; return { v: st, s: st };
+    });
+    var total = c.P + c.L + c.A;
+    rows.push(person(s).concat(cells, [c.P, c.L, c.V, c.A, total ? { v: (c.P + c.L) / total, s: 'pct' } : '-']));
+  });
+  return { name: monthName(month), freezeCols: 2, days: dates.length,
+    widths: [14, 24, 22, 9, 10].concat(dates.map(function () { return 4.5; }), [9, 7, 7, 8, 14]), rows: rows };
+}
+function saveExcel(name, sheets) {
+  Office.xlsx(sheets).then(function (blob) {
+    download(name.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx', blob); toast('Excel file downloaded.');
+  }).catch(function () { toast('The Excel file could not be created. Please try again.'); });
+}
+function exportAll() {
+  var dates = Object.keys(state.att).sort(), students = inClass(''), held = heldDays();
+  if (!dates.length || !students.length) { toast('No attendance records yet.'); return; }
+  var months = Array.from(new Set(dates.map(function (d) { return d.slice(0, 7); })));
+  var list = { name: 'Students', widths: [14, 24, 24, 9, 10, 18, 14],
+    rows: [head(PERSON.concat(['WhatsApp', 'Added on']))].concat(students.map(function (s) { return person(s).concat([s.phone, excelDate(s.added)]); })) };
+  saveExcel('attendance-complete-record-' + today(), [recordSheet(students, dates, held)].concat(months.map(function (m) { return monthSheet(m, students, held); }), [list]));
+}
+function exportDay() {
+  var date = reportDate(), day = state.att[date] || {}, cls = $('reportClass').value, students = inClass(cls);
+  if (!students.length) { toast('No students yet.'); return; }
+  var rows = [head(['Date'].concat(PERSON, ['Status', 'Time']))].concat(students.map(function (s) {
+    var r = day[s.id], st = r ? r.s : 'A';
+    return [excelDate(date)].concat(person(s), [{ v: STATUS[st], s: st }, excelTime(r && r.t)]);
+  }));
+  saveExcel('attendance-' + date + (cls ? '-class-' + cls : ''), [{ name: date, widths: [14, 14, 24, 24, 9, 10, 10, 8], rows: rows }]);
+}
+function exportMonth() {
+  var month = reportDate().slice(0, 7), cls = $('reportClass').value, sheet = monthSheet(month, inClass(cls), heldDays());
+  if (!sheet.days) { toast('No attendance records for this month.'); return; }
+  saveExcel('attendance-' + month + (cls ? '-class-' + cls : ''), [sheet]);
+}
+function shareAbsent() {
+  var date = reportDate(), day = state.att[date] || {};
+  var absent = inClass($('reportClass').value).filter(function (s) { return !day[s.id]; });
+  if (!absent.length) { toast('No one is absent.'); return; }
+  var text = (state.settings.schoolName || 'School') + ' — Absent students, ' + niceDate(date) + '\n' +
+    absent.map(function (s, i) { return (i + 1) + '. ' + s.name + ' (' + describe(s) + ')'; }).join('\n');
+  var copy = function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+      .then(function () { toast('List copied. Paste it into WhatsApp.'); })
+      .catch(function () { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); });
+  };
+  if (navigator.share) navigator.share({ text: text }).catch(function (e) { if (e.name !== 'AbortError') copy(); });
+  else copy();
+}
+
+/* ---------- students ---------- */
+var editing = null;
+function renderStudents() {
+  fillClassSelect($('studentClass'));
+  var q = $('studentSearch').value.trim().toLowerCase();
+  var shown = inClass($('studentClass').value).filter(function (s) { return !q || matches(s, q); });
+  $('zipBtn').disabled = !inClass($('studentClass').value).length;
+  var list = $('studentList'); list.textContent = '';
+  $('studentCount').textContent = shown.length + (shown.length === 1 ? ' student' : ' students');
+  shown.forEach(function (s) {
+    var li = el('li'); li.appendChild(whoBlock(s, s.father));
+    var b = el('button', { type: 'button', 'aria-label': 'Edit ' + s.name }, 'Edit');
+    b.onclick = function () { openStudent(s); };
+    var q = el('button', { type: 'button', class: 'primary', 'aria-label': 'QR ' + s.name }, 'QR');
+    q.onclick = function () { showQR(s, 'Student QR code'); };
+    li.appendChild(q); li.appendChild(b); list.appendChild(li);
+  });
+  if (!shown.length) list.appendChild(el('li', null, state.students.length ? 'No student found.' : 'No students yet. Press "+ Add student".'));
+}
+function openStudent(s) {
+  editing = s || null;
+  $('dlgTitle').textContent = s ? 'Edit student' : 'New student';
+  $('fSid').value = s ? s.sid : ''; $('fName').value = s ? s.name : ''; $('fFather').value = s ? s.father : '';
+  $('fGender').value = s ? s.gender : ''; $('fClass').value = s ? s.cls : ''; $('fPhone').value = s ? s.phone : '';
+  $('formError').hidden = true; $('deleteBtn').hidden = !s;
+  $('studentDlg').showModal();
+}
+function clean(v, max) { return String(v == null ? '' : v).trim().replace(/\s+/g, ' ').slice(0, max); }
+/* returns null for a value that is not a gender, so that shifted columns get noticed */
+function gender(v) {
+  var g = clean(v, 10).toLowerCase();
+  if (!g) return '';
+  if (/^(m|male|boy)$/.test(g)) return 'Male';
+  if (/^(f|female|girl)$/.test(g)) return 'Female';
+  return null;
+}
+function record(sid, name, father, sex, cls, phone) {
+  return { sid: clean(sid, 100), name: clean(name, 60), father: clean(father, 60), gender: gender(sex), cls: clean(cls, 20).replace(/^class\s*/i, ''), phone: clean(phone, 20) };
+}
+function problem(r) {
+  if (!r.sid || !r.name || !r.cls) return 'Student ID, Name and Class are required.';
+  if (!/^[\x20-\x7e]{1,30}$/.test(r.sid)) return 'Use only English letters and numbers in Student ID (up to 30).';
+  if (r.gender === null) return 'Gender must be Male or Female.';
+  return '';
+}
+function saveStudent(e) {
+  e.preventDefault();
+  var r = record($('fSid').value, $('fName').value, $('fFather').value, $('fGender').value, $('fClass').value, $('fPhone').value);
+  var dup = bySid(r.sid, editing);
+  var error = problem(r) || (dup ? 'Student ID ' + dup.sid + ' already belongs to: ' + dup.name : '');
+  if (error) { $('formError').textContent = error; $('formError').hidden = false; return; }
+  var s = editing, newCode = !s || qrText(s) !== qrText(r);
+  if (s) Object.assign(s, r);
+  else { s = Object.assign({ id: newId(), added: today() }, r); state.students.push(s); }
+  save('students', state.students);
+  $('studentDlg').close(); renderStudents();
+  if (newCode) showQR(s, editing ? 'Details changed: use this new QR code' : 'QR code is ready');
+  else toast('Saved.');
+}
+function deleteStudent() {
+  var s = editing;
+  if (!s || !confirm('Delete ' + s.name + '? Their attendance records will also be deleted.')) return;
+  state.students = state.students.filter(function (x) { return x !== s; });
+  save('students', state.students);
+  Object.keys(state.att).forEach(function (d) { if (state.att[d][s.id]) { delete state.att[d][s.id]; saveDay(d); } });
+  $('studentDlg').close(); renderStudents();
+}
+function parseTable(text) {
+  var delim = text.indexOf('\t') !== -1 ? '\t' : ((text.split('\n')[0].split(';').length > text.split('\n')[0].split(',').length) ? ';' : ',');
+  var rows = [], row = [], cell = '', quoted = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += c;
+    } else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows.filter(function (r) { return r.some(function (v) { return v.trim(); }); });
+}
+function importStudents(text) {
+  var rows = parseTable(String(text).replace(/^\ufeff/, ''));
+  if (rows.length && /^(student\s*)?id$/i.test(rows[0][0].trim())) rows.shift();
+  var added = 0, dup = 0, bad = 0;
+  rows.forEach(function (c) {
+    var r = record(c[0], c[1], c[2], c[3], c[4], c[5]);
+    if (problem(r)) bad++;
+    else if (bySid(r.sid)) dup++;
+    else { state.students.push(Object.assign({ id: newId(), added: today() }, r)); added++; }
+  });
+  if (added) save('students', state.students);
+  return { added: added, dup: dup, bad: bad };
+}
+
+/* ---------- QR codes ---------- */
+/* readable by any phone camera; the first line must not look like "word:" or iPhone treats it as a link */
+function qrText(s) {
+  var lines = [QR_TITLE, 'Student ID: ' + s.sid, 'Name: ' + s.name];
+  if (s.father) lines.push('Father Name: ' + s.father);
+  if (s.gender) lines.push('Gender: ' + s.gender);
+  lines.push('Class: ' + s.cls);
+  return lines.join('\n');
+}
+function qrCanvas(s) {
+  var qr = new QRLib.QRCode(-1, QRLib.level.M);
+  qr.addData(String.fromCharCode.apply(null, new TextEncoder().encode(qrText(s)))); qr.make(); /* UTF-8 bytes */
+  var n = qr.getModuleCount(), quiet = 4, px = Math.max(8, Math.floor(1000 / (n + quiet * 2)));
+  var c = document.createElement('canvas'); c.width = c.height = (n + quiet * 2) * px;
+  var g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect((k + quiet) * px, (r + quiet) * px, px, px);
+  return c;
+}
+function pngBlob(canvasEl) {
+  return new Promise(function (resolve, reject) { canvasEl.toBlob(function (b) { b ? resolve(b) : reject(new Error('png')); }, 'image/png'); });
+}
+function fileName(text) { return text.replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').trim(); }
+var shownStudent = null;
+function showQR(s, title) {
+  shownStudent = s;
+  $('qrTitle').textContent = title;
+  $('qrImage').src = qrCanvas(s).toDataURL('image/png'); $('qrImage').alt = 'QR code: ' + s.name;
+  $('qrName').textContent = s.name; $('qrInfo').textContent = describe(s);
+  $('qrDlg').showModal();
+}
+function downloadQR() {
+  var s = shownStudent;
+  pngBlob(qrCanvas(s)).then(function (b) { download(fileName(s.sid + '_' + s.name) + '.png', b); });
+}
+function downloadAllQR() {
+  var cls = $('studentClass').value, students = inClass(cls), files = [], used = {};
+  $('zipBtn').disabled = true; toast(students.length + ' QR codes are being created…');
+  students.reduce(function (chain, s) {
+    return chain.then(function () { return pngBlob(qrCanvas(s)); }).then(function (b) { return b.arrayBuffer(); }).then(function (buf) {
+      var base = fileName('Class ' + s.cls) + '/' + fileName(s.sid + '_' + s.name), name = base, i = 2;
+      while (used[name.toLowerCase()]) name = base + ' (' + i++ + ')';
+      used[name.toLowerCase()] = true;
+      files.push({ name: name + '.png', data: new Uint8Array(buf) });
+    });
+  }, Promise.resolve()).then(function () { return Office.zip(files); }).then(function (zipped) {
+    download(fileName('QR-codes' + (cls ? '-class-' + cls : '')) + '.zip', zipped); toast(files.length + ' QR codes downloaded.');
+  }).catch(function () { toast('The QR codes could not be downloaded. Please try again.'); }).then(function () { $('zipBtn').disabled = false; });
+}
+
+/* ---------- settings & backup ---------- */
+function renderHeader() {
+  $('schoolTitle').textContent = state.settings.schoolName || 'School Attendance';
+  $('todayLine').textContent = 'Today: ' + niceDate(today());
+}
+function renderSettings() {
+  $('setName').value = state.settings.schoolName; $('setLate').value = state.settings.lateAfter;
+  $('setSound').value = state.settings.sound ? '1' : '0';
+  $('lastBackup').textContent = state.settings.lastBackup ? 'Last backup: ' + niceDate(state.settings.lastBackup) : 'No backup taken yet.';
+}
+function saveSettings() {
+  state.settings.schoolName = $('setName').value.trim();
+  state.settings.lateAfter = $('setLate').value;
+  state.settings.sound = $('setSound').value === '1';
+  save('settings', state.settings); renderHeader();
+}
+function backup() {
+  state.settings.lastBackup = today(); save('settings', state.settings);
+  var data = { app: 'school-hazri', version: 2, settings: state.settings, students: state.students, att: state.att };
+  download('attendance-backup-' + today() + '.json', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  renderSettings();
+}
+function parseBackup(text) {
+  var d = JSON.parse(text);
+  if (!d || d.app !== 'school-hazri' || !Array.isArray(d.students) || typeof d.att !== 'object' || !d.att) throw new Error('bad');
+  var students = d.students.map(function (s) {
+    if (!s || !/^[A-Z0-9]{10}$/.test(s.id)) throw new Error('bad');
+    s = upgrade(s);
+    var r = record(s.sid, s.name, s.father, s.gender, s.cls, s.phone);
+    if (problem(r)) throw new Error('bad');
+    return Object.assign({ id: s.id, added: /^\d{4}-\d\d-\d\d$/.test(s.added) ? s.added : today() }, r);
+  });
+  var att = {};
+  Object.keys(d.att).forEach(function (date) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
+    Object.keys(d.att[date]).forEach(function (id) {
+      var r = d.att[date][id];
+      if (r && (r.s === 'P' || r.s === 'L' || r.s === 'V')) (att[date] || (att[date] = {}))[id] = { s: r.s, t: String(r.t || '').slice(0, 5), m: r.m === 'qr' ? 'qr' : 'manual' };
+    });
+  });
+  var st = d.settings || {};
+  return { students: students, att: att, settings: { schoolName: clean(st.schoolName, 60), lateAfter: /^\d\d:\d\d$/.test(st.lateAfter) ? st.lateAfter : '', sound: st.sound !== false, lastBackup: String(st.lastBackup || '') } };
+}
+function restore(file) {
+  file.text().then(function (text) {
+    var d = parseBackup(text);
+    if (!confirm('This backup has ' + d.students.length + ' students. Replace the data on this phone with it?')) return;
+    writes++;
+    var done = db ? tx('readwrite', function (s) {
+      s.clear(); s.put(d.settings, 'settings'); s.put(d.students, 'students');
+      Object.keys(d.att).forEach(function (k) { s.put(d.att[k], 'att:' + k); });
+    }) : Promise.resolve();
+    return done.then(function () {
+      state.settings = d.settings; state.students = d.students; state.att = d.att;
+      renderHeader(); renderSettings(); toast('Backup restored.');
+    });
+  }).catch(function () { toast('This is not a valid backup file.'); });
+}
+
+/* ---------- navigation & events ---------- */
+var renderers = { scan: renderScan, report: renderReport, students: renderStudents, settings: renderSettings };
+function go(tab) {
+  if (tab !== 'scan') stopCamera();
+  currentTab = tab;
+  Object.keys(renderers).forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+  document.querySelectorAll('nav button').forEach(function (b) {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  renderHeader(); renderers[tab](); window.scrollTo(0, 0);
+}
+function wire() {
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
+  $('startBtn').onclick = function () { if (stream) stopCamera(); else startCamera(); };
+  $('flipBtn').onclick = function () { facing = facing === 'environment' ? 'user' : 'environment'; startCamera(); };
+  $('photoInput').onchange = function () { if (this.files[0]) scanPhoto(this.files[0]); this.value = ''; };
+  $('manualSearch').oninput = renderManual;
+  /* USB / Bluetooth scanners type the code and press Enter */
+  $('manualSearch').onkeydown = function (e) {
+    if (e.key !== 'Enter') return;
+    var v = this.value.trim(), m = v.match(/student id:\s*(.+)$/i);
+    var code = m ? QR_TITLE + '\nStudent ID: ' + m[1] : (sidFromCode(v) ? v : '');
+    if (!code) return;
+    e.preventDefault(); unlockAudio(); delete seen[code]; handleCode(code); this.value = ''; renderManual();
+  };
+  $('dateInput').value = today(); $('dateInput').max = today();
+  $('dateInput').onchange = renderReport; $('reportClass').onchange = renderReport;
+  $('xlsAll').onclick = exportAll; $('xlsDay').onclick = exportDay; $('xlsMonth').onclick = exportMonth; $('shareAbsent').onclick = shareAbsent;
+  $('addBtn').onclick = function () { openStudent(null); };
+  $('studentForm').onsubmit = saveStudent; $('deleteBtn').onclick = deleteStudent;
+  $('studentSearch').oninput = renderStudents; $('studentClass').onchange = renderStudents;
+  $('importBtn').onclick = function () { $('importText').value = ''; $('importFile').value = ''; $('importDlg').showModal(); };
+  $('importFile').onchange = function () { if (this.files[0]) this.files[0].text().then(function (t) { $('importText').value = t; }); };
+  $('doImport').onclick = function () {
+    var r = importStudents($('importText').value);
+    toast(r.added + ' added' + (r.dup ? ', ' + r.dup + ' already existed' : '') + (r.bad ? ', ' + r.bad + ' had missing or wrong data' : '') + '.');
+    if (r.added) { $('importDlg').close(); renderStudents(); }
+  };
+  $('zipBtn').onclick = downloadAllQR;
+  $('qrDownload').onclick = downloadQR;
+  $('qrNext').onclick = function () { $('qrDlg').close(); openStudent(null); };
+  ['setName', 'setLate', 'setSound'].forEach(function (id) { $(id).onchange = saveSettings; });
+  $('setName').oninput = saveSettings;
+  $('backupBtn').onclick = backup;
+  $('restoreInput').onchange = function () { if (this.files[0]) restore(this.files[0]); this.value = ''; };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (stream) stopCamera(); return; }
+    if (document.querySelector('dialog[open]')) return; /* keep the form being edited intact */
+    /* a new date after midnight, and changes made in another tab */
+    if ($('dateInput').max !== today()) $('dateInput').value = $('dateInput').max = today();
+    loadAll().then(function () { renderHeader(); renderers[currentTab](); }).catch(function () {});
+  });
+}
+
+openDB().then(function (d) {
+  db = d;
+  $('storageWarn').hidden = !!db;
+  return loadAll().catch(function () { $('storageWarn').hidden = false; });
+}).then(function () {
+  wire(); go('scan');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  /* fetch the reader early so that it is cached for offline use */
+  prepareReader().catch(function () {});
+});
+})();
+
+</script>
+</body>
+</html>
