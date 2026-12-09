@@ -1,11 +1,11 @@
 // Keeps the app working without internet after the first visit.
-const CACHE = 'hazri-v3';
+const CACHE = 'hazri-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const READER = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c => {
-    await c.addAll(FILES);
+    await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
     await c.add(READER).catch(() => {});
   }).then(() => self.skipWaiting()));
 });

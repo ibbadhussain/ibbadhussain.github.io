@@ -1922,6 +1922,18 @@ function waNumber(p) {
   else if (d.length === 10 && d.charAt(0) === '3') d = '92' + d;
   return d.length >= 11 ? d : '';
 }
+function time12(t) {
+  var h = +t.slice(0, 2);
+  return (h % 12 || 12) + ':' + t.slice(3, 5) + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+/* the message a parent receives, by status: A absent, P present, L late */
+function parentMessage(s, date, st, t) {
+  var school = state.settings.schoolName || 'School', child = s.name + ' (' + classLabel(s) + ')';
+  if (st === 'A') return 'Dear Parent, attendance for your child ' + child + ' was not recorded on ' + niceDate(date) + '. Please let us know the reason. Regards, ' + school;
+  var marked = 'Attendance was marked ' + (t ? 'at ' + time12(t) + ' ' : '') + 'on ' + niceDate(date) + '.';
+  if (st === 'L') return 'Dear Parent, your child ' + child + ' arrived late at school. ' + marked + ' Regards, ' + school;
+  return 'Dear Parent, your child ' + child + ' ' + (date === today() ? 'is' : 'was') + ' present at school. ' + marked + ' Regards, ' + school;
+}
 function reportDate() { return $('dateInput').value || today(); }
 function renderReport() {
   fillClassSelect($('reportClass'));
@@ -1933,9 +1945,9 @@ function renderReport() {
     var li = el('li');
     li.appendChild(whoBlock(s, rec && rec.t ? rec.t : ''));
     var num = waNumber(s.phone);
-    if (st === 'A' && num) {
-      var msg = 'Dear Parent, attendance for your child ' + s.name + ' (' + classLabel(s) + ') was not recorded on ' + niceDate(date) + '. Please let us know the reason. Regards, ' + (state.settings.schoolName || 'School');
-      li.appendChild(el('a', { class: 'btn', href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'WhatsApp'));
+    if (st !== 'V' && num) {
+      var msg = parentMessage(s, date, st, rec && rec.t);
+      li.appendChild(el('a', { class: 'btn', href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp message to the parent of ' + s.name }, 'WhatsApp'));
     }
     var sel = el('select', { 'aria-label': 'Status: ' + s.name, class: 's' + st });
     ['P', 'L', 'V', 'A'].forEach(function (k) { sel.appendChild(el('option', { value: k }, STATUS[k])); });
