@@ -1,6 +1,7 @@
 // Keeps the app working without internet after the first visit.
-const CACHE = 'hazri-v6';
+const CACHE = 'hazri-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const FB = 'https://www.gstatic.com/firebasejs/';
 const READER = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 
 self.addEventListener('install', e => {
@@ -20,7 +21,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const own = new URL(req.url).origin === self.location.origin;
-  if (!own && req.url !== READER) return;
+  if (!own && req.url !== READER && !req.url.startsWith(FB)) return;
   const fromNet = () => fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
