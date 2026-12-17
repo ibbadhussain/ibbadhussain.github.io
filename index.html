@@ -112,16 +112,23 @@ dialog{border-radius:20px;box-shadow:0 20px 50px rgba(10,18,38,.35)}
 #login{background:linear-gradient(160deg,#1f3262 0,#2d4a8f 58%,#b82026 140%)}
 #login .card{border:0;border-radius:22px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 #login img{height:88px}
+/* ---- two logos ---- */
+.logos{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;background:#fff;border-radius:14px;padding:5px 9px}
+.logos img{height:44px;width:auto;display:block}
+header .logos{box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#login .logos{display:inline-flex;margin:0 auto 10px;padding:0;background:none;gap:14px}
+#login .logos img{height:84px}
+@media(max-width:430px){header .hbtn span{display:none}header .hbtn{padding:9px}header h1{font-size:17px}.logos img{height:38px}}
 </style>
 </head>
 <body>
 <header>
-  <img id="logo" class="logo" alt="" hidden>
+  <div class="logos"><img id="logoA" alt=""><img id="logoB" alt=""></div>
   <div class="title">
     <h1 id="schoolTitle">School Attendance</h1>
     <p id="todayLine"></p>
   </div>
-  <button class="hbtn" id="headLogout" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg>Log out</button>
+  <button class="hbtn" id="headLogout" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg><span>Log out</span></button>
 </header>
 
 <main>
@@ -188,8 +195,6 @@ dialog{border-radius:20px;box-shadow:0 20px 50px rgba(10,18,38,.35)}
       <h2>School</h2>
       <label for="setName">School name</label>
       <input id="setName" maxlength="60" placeholder="e.g. Alliance Group of Schools">
-      <label for="setLogo">Logo</label>
-      <select id="setLogo"><option value="group">Alliance Group of Schools</option><option value="pre">Alliance Pre Schools</option><option value="none">No logo</option></select>
       <label for="setLate">Mark as "Late" after this time (leave empty to turn off)</label>
       <input id="setLate" type="time">
       <label for="setSound">Scan sound</label>
@@ -268,7 +273,7 @@ dialog{border-radius:20px;box-shadow:0 20px 50px rgba(10,18,38,.35)}
 
 <div id="login">
   <div class="card">
-    <img id="loginLogo" alt="">
+    <div class="logos"><img id="loginLogoA" alt=""><img id="loginLogoB" alt=""></div>
     <h1>School Attendance</h1>
     <p>Log in to continue</p>
     <form id="loginForm">
@@ -2328,25 +2333,23 @@ function downloadAllQR() {
 /* ---------- settings & backup ---------- */
 /* the name used in messages to parents: the typed school name, else the logo's name */
 function schoolLabel() {
-  var l = LOGOS[state.settings.logo];
-  return state.settings.schoolName || (l && l.name) || 'School';
+  return state.settings.schoolName || LOGOS.group.name;
 }
 function renderHeader() {
-  var logo = LOGOS[state.settings.logo], img = $('logo');
-  img.hidden = !logo;
-  if (logo) { img.src = logo.src; img.alt = logo.name + ' logo'; }
+  [['logoA', LOGOS.group], ['logoB', LOGOS.pre]].forEach(function (x) {
+    var img = $(x[0]); if (!img.getAttribute('src')) { img.src = x[1].src; img.alt = x[1].name + ' logo'; }
+  });
   $('schoolTitle').textContent = state.settings.schoolName || 'School Attendance';
   $('todayLine').textContent = 'Today: ' + niceDate(today());
 }
 function renderSettings() {
-  $('setName').value = state.settings.schoolName; $('setLogo').value = LOGOS[state.settings.logo] ? state.settings.logo : 'none'; $('setLate').value = state.settings.lateAfter;
+  $('setName').value = state.settings.schoolName; $('setLate').value = state.settings.lateAfter;
   $('setSound').value = state.settings.sound ? '1' : '0';
   $('whoAmI').textContent = currentUser;
   $('lastBackup').textContent = state.settings.lastBackup ? 'Last backup: ' + niceDate(state.settings.lastBackup) : 'No backup taken yet.';
 }
 function saveSettings() {
   state.settings.schoolName = $('setName').value.trim();
-  state.settings.logo = $('setLogo').value;
   state.settings.lateAfter = $('setLate').value;
   state.settings.sound = $('setSound').value === '1';
   save('settings', state.settings); renderHeader();
@@ -2432,7 +2435,7 @@ function wire() {
   $('zipBtn').onclick = downloadAllQR;
   $('qrDownload').onclick = downloadQR;
   $('qrNext').onclick = function () { $('qrDlg').close(); openStudent(null); };
-  ['setName', 'setLogo', 'setLate', 'setSound'].forEach(function (id) { $(id).onchange = saveSettings; });
+  ['setName', 'setLate', 'setSound'].forEach(function (id) { $(id).onchange = saveSettings; });
   $('setName').oninput = saveSettings;
   $('backupBtn').onclick = backup;
   $('restoreInput').onchange = function () { if (this.files[0]) restore(this.files[0]); this.value = ''; };
@@ -2447,7 +2450,7 @@ function wire() {
 
 /* ---------- login and live data ---------- */
 function showLogin(msg) {
-  $('login').hidden = false; $('loginLogo').src = LOGOS.group.src; $('loginErr').textContent = msg || '';
+  $('login').hidden = false; [['loginLogoA', LOGOS.group], ['loginLogoB', LOGOS.pre]].forEach(function (x) { $(x[0]).src = x[1].src; $(x[0]).alt = x[1].name + ' logo'; }); $('loginErr').textContent = msg || '';
 }
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 function applyRemote(change) {
