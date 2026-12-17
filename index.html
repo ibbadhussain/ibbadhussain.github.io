@@ -210,7 +210,7 @@ textarea{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:
 
 <dialog id="importDlg">
   <h2>Import from Excel / CSV</h2>
-  <p class="note">Keep the Excel columns in this order, then copy and paste them below:<br><b>Student ID, Name, Father Name, Gender, Class, WhatsApp (optional)</b></p>
+  <p class="note">Put these headings in the first row of your Excel sheet: <b>Student ID, Name, Father Name, Gender, Class, WhatsApp (optional)</b>. Extra columns like S.no are ignored. Without headings, keep the columns in this order. Then choose the CSV file or paste the rows below.</p>
   <textarea id="importText" placeholder="S001, Ali Raza, Raza Ahmed, Male, 5-A" aria-label="Student data"></textarea>
   <label for="importFile">Or choose a CSV file</label>
   <input id="importFile" type="file" accept=".csv,.txt,text/csv">
@@ -2223,16 +2223,25 @@ function parseTable(text) {
 }
 function importStudents(text) {
   var rows = parseTable(String(text).replace(/^\ufeff/, ''));
-  if (rows.length && /^(student\s*)?id$/i.test(rows[0][0].trim())) rows.shift();
-  var added = 0, dup = 0, bad = 0;
+  var map = [0, 1, 2, 3, 4, 5]; /* Student ID, Name, Father Name, Gender, Class, WhatsApp */
+  if (rows.length) {
+    var h = rows[0].map(function (v) { return v.trim().toLowerCase().replace(/[^a-z]/g, ''); });
+    var find = function (re) { for (var i = 0; i < h.length; i++) if (re.test(h[i])) return i; return -1; };
+    var idx = [find(/^(student)?id$/), find(/^(student)?name$/), find(/^father(s)?(name)?$/), find(/^(gender|sex)$/), find(/^class$/), find(/contact|phone|whatsapp|mobile/)];
+    if (idx[0] >= 0 && idx[1] >= 0 && idx[4] >= 0) { map = idx; rows.shift(); } /* headings found: match columns by name, so S.no is ignored */
+    else if (/^(student\s*)?id$/i.test(rows[0][0].trim())) rows.shift();
+  }
+  var added = 0, dup = 0, bad = 0, why = '';
   rows.forEach(function (c) {
-    var r = record(c[0], c[1], c[2], c[3], c[4], c[5]);
-    if (problem(r)) bad++;
+    var g = function (k) { return map[k] >= 0 && c[map[k]] != null ? c[map[k]] : ''; };
+    var r = record(g(0), g(1), g(2), g(3), g(4), g(5));
+    var pr = problem(r);
+    if (pr) { bad++; if (!why) why = pr; }
     else if (bySid(r.sid)) dup++;
     else { state.students.push(Object.assign({ id: newId(), added: today() }, r)); added++; }
   });
   if (added) save('students', state.students);
-  return { added: added, dup: dup, bad: bad };
+  return { added: added, dup: dup, bad: bad, why: why };
 }
 
 /* ---------- QR codes ---------- */
@@ -2386,7 +2395,7 @@ function wire() {
   $('importFile').onchange = function () { if (this.files[0]) this.files[0].text().then(function (t) { $('importText').value = t; }); };
   $('doImport').onclick = function () {
     var r = importStudents($('importText').value);
-    toast(r.added + ' added' + (r.dup ? ', ' + r.dup + ' already existed' : '') + (r.bad ? ', ' + r.bad + ' had missing or wrong data' : '') + '.');
+    toast(r.added + ' added' + (r.dup ? ', ' + r.dup + ' already existed' : '') + (r.bad ? ', ' + r.bad + ' had missing or wrong data' + (r.why ? ' (' + r.why + ')' : '') : '') + '.');
     if (r.added) { $('importDlg').close(); renderStudents(); }
   };
   $('zipBtn').onclick = downloadAllQR;
