@@ -2336,7 +2336,7 @@ function schoolLabel() {
   return state.settings.schoolName || LOGOS.group.name;
 }
 function renderHeader() {
-  [['logoA', LOGOS.group], ['logoB', LOGOS.pre]].forEach(function (x) {
+  [['logoA', LOGOS.pre], ['logoB', LOGOS.group]].forEach(function (x) {
     var img = $(x[0]); if (!img.getAttribute('src')) { img.src = x[1].src; img.alt = x[1].name + ' logo'; }
   });
   $('schoolTitle').textContent = state.settings.schoolName || 'School Attendance';
@@ -2450,7 +2450,7 @@ function wire() {
 
 /* ---------- login and live data ---------- */
 function showLogin(msg) {
-  $('login').hidden = false; [['loginLogoA', LOGOS.group], ['loginLogoB', LOGOS.pre]].forEach(function (x) { $(x[0]).src = x[1].src; $(x[0]).alt = x[1].name + ' logo'; }); $('loginErr').textContent = msg || '';
+  $('login').hidden = false; [['loginLogoA', LOGOS.pre], ['loginLogoB', LOGOS.group]].forEach(function (x) { $(x[0]).src = x[1].src; $(x[0]).alt = x[1].name + ' logo'; }); $('loginErr').textContent = msg || '';
 }
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 function applyRemote(change) {
