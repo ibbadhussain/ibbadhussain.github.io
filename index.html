@@ -82,6 +82,36 @@ textarea{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:
 #login input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit}
 #login button{width:100%;margin-top:18px}
 #loginErr{color:var(--bad);min-height:20px;margin-top:10px;font-size:14px}
+/* ---- v9 look ---- */
+body{background:linear-gradient(180deg,#e9edf7 0,#f6f7fb 320px) fixed}
+header{background:linear-gradient(135deg,#1f3262,#2d4a8f);color:#fff;border-bottom:0;box-shadow:0 6px 18px rgba(31,50,98,.28);padding-bottom:16px}
+header .logo{height:50px;background:#fff;border-radius:12px;padding:4px 6px}
+header h1{color:#fff}header p{color:rgba(255,255,255,.78)}
+header .hbtn{margin-left:auto;flex:0 0 auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:8px 10px;font-size:13px}
+header .hbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.box,ul.list li,.tile{border-color:#e3e7f1;box-shadow:0 1px 2px rgba(20,27,46,.05),0 8px 20px rgba(31,50,98,.07)}
+.box{border-radius:18px;padding:16px}ul.list li{border-radius:14px}
+.box h2{color:var(--brand)}
+.tiles{gap:8px}.tile{border-radius:14px;border-top:4px solid var(--brand);padding:10px 2px}
+.tile:nth-child(2){border-top-color:var(--ok)}.tile:nth-child(2) b{color:var(--ok)}
+.tile:nth-child(3){border-top-color:#e2a100}.tile:nth-child(3) b{color:var(--late)}
+.tile:nth-child(4){border-top-color:var(--leave)}.tile:nth-child(4) b{color:var(--leave)}
+.tile:nth-child(5){border-top-color:var(--bad)}.tile:nth-child(5) b{color:var(--bad)}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:22px;padding:6px;gap:4px;box-shadow:0 10px 30px rgba(20,27,46,.22)}
+nav button{border-radius:16px;padding:8px 2px 8px}
+nav button[aria-current="page"]{background:#e6ebf8;box-shadow:none;color:var(--brand)}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(102px + env(safe-area-inset-bottom))}
+button,.btn{transition:transform .08s,box-shadow .15s}button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(135deg,#2d4a8f,#1f3262);box-shadow:0 4px 12px rgba(31,50,98,.3)}
+input,select,textarea{border-color:#cfd5e6;border-radius:12px}
+.viewfinder{border-radius:22px;box-shadow:0 10px 28px rgba(10,18,38,.3)}
+.frame{border-radius:22px;border-color:#fff;box-shadow:0 0 0 100vmax rgba(8,14,32,.5)}
+.counter{display:table;margin:0 auto 12px;background:#fff;border:1px solid #e3e7f1;border-radius:999px;padding:7px 16px;box-shadow:0 2px 8px rgba(31,50,98,.08)}
+dialog{border-radius:20px;box-shadow:0 20px 50px rgba(10,18,38,.35)}
+#login{background:linear-gradient(160deg,#1f3262 0,#2d4a8f 58%,#b82026 140%)}
+#login .card{border:0;border-radius:22px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#login img{height:88px}
 </style>
 </head>
 <body>
@@ -91,6 +121,7 @@ textarea{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:
     <h1 id="schoolTitle">School Attendance</h1>
     <p id="todayLine"></p>
   </div>
+  <button class="hbtn" id="headLogout" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg>Log out</button>
 </header>
 
 <main>
@@ -2470,7 +2501,8 @@ $('loginForm').onsubmit = function (e) {
       : 'Wrong username or password.';
   }).then(function () { b.disabled = false; });
 };
-$('logoutBtn').onclick = function () { if (confirm('Log out of this phone?')) window.Cloud.logout(); };
+function doLogout() { if (confirm('Log out of this phone?')) window.Cloud.logout(); }
+$('logoutBtn').onclick = doLogout; $('headLogout').onclick = doLogout;
 new Promise(function (resolve, reject) {
   if (window.Cloud) resolve();
   else { window.addEventListener('cloudready', resolve); window.addEventListener('cloudfail', reject); }
