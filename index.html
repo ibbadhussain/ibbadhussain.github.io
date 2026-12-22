@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- School Attendance v15: Finish attendance + Show only absent (rebuilt 2026-12-23 on the live v13 file) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -165,6 +166,10 @@ header .logos{box-shadow:0 2px 8px rgba(0,0,0,.18)}
     <div class="row" style="margin-bottom:10px">
       <input id="dateInput" type="date" class="grow" aria-label="Date">
       <select id="reportClass" class="grow" aria-label="Class"></select>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="grow" id="showAbsentOnly" type="button">Show only absent</button>
+      <button class="grow" id="finishDay" type="button">Finish attendance (mark the rest Absent)</button>
     </div>
     <div class="tiles" id="tiles"></div>
     <div class="row" style="margin-bottom:12px">
@@ -1695,21 +1700,22 @@ const Cloud = {
     unsubs.push(onSnapshot(collection(fdb, 'att'), snap => {
       snap.docChanges().forEach(ch => {
         const raw = ch.type === 'removed' ? {} : (ch.doc.data().r || {}), r = {};
-        Object.keys(raw).forEach(id => { if (raw[id] && raw[id].s !== 'A') r[id] = raw[id]; }); /* {s:'A'} means Absent */
+        Object.keys(raw).forEach(id => { if (raw[id] && (raw[id].s !== 'A' || raw[id].m === 'auto')) r[id] = raw[id]; }); /* {s:'A'} means Absent; m:'auto' = Finish attendance, kept so the class counts as held */
         seen[ch.doc.id] = r;
         if (!ch.doc.metadata.hasPendingWrites) h.att(ch.doc.id, r);
       });
       got.a = 1; check();
     }, fail));
   },
-  write(key, value, touched) {
+  write(key, value, touched, deleted) {
     if (key === 'settings') return setDoc(doc(fdb, 'school', 'settings'), value);
     if (key === 'students') return setDoc(doc(fdb, 'school', 'students'), { list: value });
     if (key.indexOf('att:') === 0) {
-      const date = key.slice(4), before = seen[date] || {}, after = value || {}, r = {};
+      const date = key.slice(4), before = seen[date] || {}, after = value || {}, r = {}, del = [].concat(deleted || []);
       Object.keys(after).forEach(id => { if (!same(after[id], before[id])) r[id] = after[id]; });
-      Object.keys(before).forEach(id => { if (!(id in after)) r[id] = { s: 'A' }; });
-      [].concat(touched || []).forEach(id => { r[id] = after[id] || { s: 'A' }; }); /* the change the person just made is always written */
+      Object.keys(before).forEach(id => { if (!(id in after) && del.indexOf(id) === -1) r[id] = { s: 'A' }; });
+      [].concat(touched || []).forEach(id => { if (del.indexOf(id) === -1) r[id] = after[id] || { s: 'A' }; }); /* the change the person just made is always written */
+      del.forEach(id => { r[id] = deleteField(); }); /* Reset truly removes the record, it must not come back as Absent */
       if (!Object.keys(r).length) return Promise.resolve();
       seen[date] = Object.assign({}, after);
       return setDoc(doc(fdb, 'att', date), { r }, { merge: true });
@@ -1743,10 +1749,10 @@ var currentTab = 'scan', currentUser = '', started = false, entered = false;
 
 /* ---------- storage (IndexedDB) ---------- */
 var writes = 0;
-function save(key, value, touched) {
+function save(key, value, touched, deleted) {
   writes++;
   try {
-    return Promise.resolve(window.Cloud.write(key, value, touched)).catch(function () { toast('Could not save. Check the internet connection and log in again.'); });
+    return Promise.resolve(window.Cloud.write(key, value, touched, deleted)).catch(function () { toast('Could not save. Check the internet connection and log in again.'); });
   } catch (e) { toast('Could not save. Please log in again.'); return Promise.resolve(); }
 }
 function loadAll() { return Promise.resolve(); } /* live listeners keep the data fresh */
@@ -2055,13 +2061,19 @@ function parentMessage(s, date, st, t) {
   return 'Dear Parent, your child ' + child + ' ' + (date === today() ? 'is' : 'was') + ' present at school. ' + marked + ' Regards, ' + school;
 }
 function reportDate() { return $('dateInput').value || today(); }
+var showAbsentOnly = false;
+function isAbsent(day, s) { var r = day[s.id]; return !r || r.s === 'A'; }
 function renderReport() {
   fillClassSelect($('reportClass'));
   var date = reportDate(), day = state.att[date] || {}, students = inClass($('reportClass').value);
   var count = { P: 0, L: 0, V: 0, A: 0 };
+  $('showAbsentOnly').textContent = showAbsentOnly ? 'Show all students' : 'Show only absent';
   var list = $('reportList'); list.textContent = '';
+  var shown = 0;
   students.forEach(function (s) {
     var rec = day[s.id], st = rec ? rec.s : 'A'; count[st]++;
+    if (showAbsentOnly && st !== 'A') return;
+    shown++;
     var li = el('li');
     li.appendChild(whoBlock(s, rec && rec.t ? rec.t : ''));
     var num = waNumber(s.phone);
@@ -2077,6 +2089,7 @@ function renderReport() {
     li.appendChild(sel); list.appendChild(li);
   });
   if (!students.length) list.appendChild(el('li', null, 'No students yet.'));
+  else if (!shown) list.appendChild(el('li', null, 'No one is absent.'));
   var tiles = $('tiles'); tiles.textContent = '';
   [['Total', students.length], ['Present', count.P], ['Late', count.L], ['Leave', count.V], ['Absent', count.A]].forEach(function (t) {
     var d = el('div', { class: 'tile' }); d.appendChild(el('b', null, t[1])); d.appendChild(el('small', null, t[0])); tiles.appendChild(d);
@@ -2168,12 +2181,30 @@ function resetDay() {
   if (!ids.length) { toast('Nothing to reset for this day.'); return; }
   if (!confirm('Reset attendance for ' + (cls ? 'class ' + cls : 'ALL classes') + ' on ' + date + '?\n\n' + ids.length + ' attendance record(s) of this day will be removed so you can take it again. Other days are not changed.')) return;
   ids.forEach(function (id) { delete day[id]; });
-  saveDay(date, ids);
+  if (!Object.keys(day).length) delete state.att[date];
+  save('att:' + date, state.att[date], null, ids);
   renderHeader(); renderReport(); toast('Attendance reset for ' + date + '.');
+}
+function finishDay() {
+  var date = reportDate(), cls = $('reportClass').value, day = state.att[date] || {};
+  var scope = inClass(cls);
+  if (!cls) {
+    /* All classes: only classes with some record that day; a class with none is treated as not held (e.g. a holiday) */
+    var held = {};
+    scope.forEach(function (s) { if (day[s.id]) held[classKey(s)] = true; });
+    scope = scope.filter(function (s) { return held[classKey(s)]; });
+  }
+  var rest = scope.filter(function (s) { return !day[s.id]; });
+  if (!rest.length) { toast(scope.length ? 'Everyone in this selection is already marked.' : 'No attendance marked yet for this day.'); return; }
+  if (!confirm('Finish attendance for ' + (cls ? 'class ' + cls : 'ALL classes') + ' on ' + date + '?\n\n' + rest.length + ' student(s) who were not marked will be marked Absent. You can still change any of them afterwards.')) return;
+  state.att[date] = day;
+  rest.forEach(function (s) { day[s.id] = { s: 'A', m: 'auto' }; });
+  saveDay(date, rest.map(function (s) { return s.id; }));
+  renderHeader(); renderReport(); toast(rest.length + ' student(s) marked Absent.');
 }
 function shareAbsent() {
   var date = reportDate(), day = state.att[date] || {};
-  var absent = inClass($('reportClass').value).filter(function (s) { return !day[s.id]; });
+  var absent = inClass($('reportClass').value).filter(function (s) { return isAbsent(day, s); });
   if (!absent.length) { toast('No one is absent.'); return; }
   var text = schoolLabel() + ' — Absent students, ' + niceDate(date) + '\n' +
     absent.map(function (s, i) { return (i + 1) + '. ' + s.name + ' (' + describe(s) + ')'; }).join('\n');
@@ -2434,6 +2465,8 @@ function wire() {
   $('dateInput').value = today(); $('dateInput').max = today();
   $('dateInput').onchange = renderReport; $('reportClass').onchange = renderReport;
   $('xlsAll').onclick = exportAll; $('xlsDay').onclick = exportDay; $('xlsMonth').onclick = exportMonth; $('shareAbsent').onclick = shareAbsent; $('resetDay').onclick = resetDay;
+  $('finishDay').onclick = finishDay;
+  $('showAbsentOnly').onclick = function () { showAbsentOnly = !showAbsentOnly; renderReport(); };
   $('addBtn').onclick = function () { openStudent(null); };
   $('studentForm').onsubmit = saveStudent; $('deleteBtn').onclick = deleteStudent;
   $('studentSearch').oninput = renderStudents; $('studentClass').onchange = renderStudents;
