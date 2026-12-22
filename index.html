@@ -172,6 +172,7 @@ header .logos{box-shadow:0 2px 8px rgba(0,0,0,.18)}
       <button class="grow" id="xlsDay">This day (Excel)</button>
       <button class="grow" id="xlsMonth">This month (Excel)</button>
       <button class="grow" id="shareAbsent">Share absent list</button>
+      <button class="grow danger" id="resetDay" style="flex:1 1 100%">Reset this day</button>
     </div>
     <ul class="list" id="reportList"></ul>
   </section>
@@ -1693,20 +1694,22 @@ const Cloud = {
     }, fail));
     unsubs.push(onSnapshot(collection(fdb, 'att'), snap => {
       snap.docChanges().forEach(ch => {
-        const r = ch.type === 'removed' ? {} : (ch.doc.data().r || {});
+        const raw = ch.type === 'removed' ? {} : (ch.doc.data().r || {}), r = {};
+        Object.keys(raw).forEach(id => { if (raw[id] && raw[id].s !== 'A') r[id] = raw[id]; }); /* {s:'A'} means Absent */
         seen[ch.doc.id] = r;
         if (!ch.doc.metadata.hasPendingWrites) h.att(ch.doc.id, r);
       });
       got.a = 1; check();
     }, fail));
   },
-  write(key, value) {
+  write(key, value, touched) {
     if (key === 'settings') return setDoc(doc(fdb, 'school', 'settings'), value);
     if (key === 'students') return setDoc(doc(fdb, 'school', 'students'), { list: value });
     if (key.indexOf('att:') === 0) {
       const date = key.slice(4), before = seen[date] || {}, after = value || {}, r = {};
       Object.keys(after).forEach(id => { if (!same(after[id], before[id])) r[id] = after[id]; });
-      Object.keys(before).forEach(id => { if (!(id in after)) r[id] = deleteField(); });
+      Object.keys(before).forEach(id => { if (!(id in after)) r[id] = { s: 'A' }; });
+      [].concat(touched || []).forEach(id => { r[id] = after[id] || { s: 'A' }; }); /* the change the person just made is always written */
       if (!Object.keys(r).length) return Promise.resolve();
       seen[date] = Object.assign({}, after);
       return setDoc(doc(fdb, 'att', date), { r }, { merge: true });
@@ -1740,10 +1743,10 @@ var currentTab = 'scan', currentUser = '', started = false, entered = false;
 
 /* ---------- storage (IndexedDB) ---------- */
 var writes = 0;
-function save(key, value) {
+function save(key, value, touched) {
   writes++;
   try {
-    return Promise.resolve(window.Cloud.write(key, value)).catch(function () { toast('Could not save. Check the internet connection and log in again.'); });
+    return Promise.resolve(window.Cloud.write(key, value, touched)).catch(function () { toast('Could not save. Check the internet connection and log in again.'); });
   } catch (e) { toast('Could not save. Please log in again.'); return Promise.resolve(); }
 }
 function loadAll() { return Promise.resolve(); } /* live listeners keep the data fresh */
@@ -1752,10 +1755,10 @@ function upgrade(s) {
   if (s.sid) return s;
   return { id: s.id, sid: s.id, name: s.name, father: s.father || '', gender: '', cls: s.cls + (s.section ? '-' + s.section : ''), phone: s.phone || '', added: s.added };
 }
-function saveDay(date) {
+function saveDay(date, id) {
   var day = state.att[date];
   if (day && !Object.keys(day).length) { delete state.att[date]; day = undefined; }
-  return save('att:' + date, day);
+  return save('att:' + date, day, id);
 }
 
 /* ---------- helpers ---------- */
@@ -1824,7 +1827,7 @@ function mark(student, method) {
   if (old && (old.s === 'P' || old.s === 'L')) return { dup: true, rec: old };
   var late = state.settings.lateAfter && time > state.settings.lateAfter;
   day[student.id] = { s: late ? 'L' : 'P', t: time, m: method };
-  saveDay(date);
+  saveDay(date, student.id);
   return { dup: false, rec: day[student.id] };
 }
 function setStatus(date, id, status) {
@@ -1834,7 +1837,7 @@ function setStatus(date, id, status) {
     var old = day[id];
     day[id] = { s: status, t: old ? old.t : (date === today() && status !== 'V' ? nowTime() : ''), m: 'manual' };
   }
-  return saveDay(date);
+  return saveDay(date, id);
 }
 
 /* ---------- sound ---------- */
@@ -2159,6 +2162,15 @@ function exportMonth() {
   if (!sheet.days) { toast('No attendance records for this month.'); return; }
   saveExcel('attendance-' + month + (cls ? '-class-' + cls : ''), [sheet]);
 }
+function resetDay() {
+  var date = reportDate(), cls = $('reportClass').value, day = state.att[date] || {};
+  var ids = inClass(cls).filter(function (s) { return day[s.id]; }).map(function (s) { return s.id; });
+  if (!ids.length) { toast('Nothing to reset for this day.'); return; }
+  if (!confirm('Reset attendance for ' + (cls ? 'class ' + cls : 'ALL classes') + ' on ' + date + '?\n\n' + ids.length + ' attendance record(s) of this day will be removed so you can take it again. Other days are not changed.')) return;
+  ids.forEach(function (id) { delete day[id]; });
+  saveDay(date, ids);
+  renderHeader(); renderReport(); toast('Attendance reset for ' + date + '.');
+}
 function shareAbsent() {
   var date = reportDate(), day = state.att[date] || {};
   var absent = inClass($('reportClass').value).filter(function (s) { return !day[s.id]; });
@@ -2238,7 +2250,7 @@ function deleteStudent() {
   if (!s || !confirm('Delete ' + s.name + '? Their attendance records will also be deleted.')) return;
   state.students = state.students.filter(function (x) { return x !== s; });
   save('students', state.students);
-  Object.keys(state.att).forEach(function (d) { if (state.att[d][s.id]) { delete state.att[d][s.id]; saveDay(d); } });
+  Object.keys(state.att).forEach(function (d) { if (state.att[d][s.id]) { delete state.att[d][s.id]; saveDay(d, s.id); } });
   $('studentDlg').close(); renderStudents();
 }
 function parseTable(text) {
@@ -2421,7 +2433,7 @@ function wire() {
   };
   $('dateInput').value = today(); $('dateInput').max = today();
   $('dateInput').onchange = renderReport; $('reportClass').onchange = renderReport;
-  $('xlsAll').onclick = exportAll; $('xlsDay').onclick = exportDay; $('xlsMonth').onclick = exportMonth; $('shareAbsent').onclick = shareAbsent;
+  $('xlsAll').onclick = exportAll; $('xlsDay').onclick = exportDay; $('xlsMonth').onclick = exportMonth; $('shareAbsent').onclick = shareAbsent; $('resetDay').onclick = resetDay;
   $('addBtn').onclick = function () { openStudent(null); };
   $('studentForm').onsubmit = saveStudent; $('deleteBtn').onclick = deleteStudent;
   $('studentSearch').oninput = renderStudents; $('studentClass').onchange = renderStudents;
